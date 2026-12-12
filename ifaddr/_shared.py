@@ -159,9 +159,11 @@ if (
     sys.platform == 'darwin'
     or sys.platform.startswith('freebsd')
     or sys.platform.startswith('openbsd')
+    or sys.platform.startswith('qnx')
 ):
     # BSD derived systems use marginally different structures
     # than either Linux or Windows.
+    # QNX's network stack (io-sock, FreeBSD-derived) uses the same layout.
     # I still keep it in `shared` since we can use
     # both structures equally.
 

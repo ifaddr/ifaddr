@@ -69,7 +69,7 @@ def _load_libc() -> ctypes.CDLL:
 libc = _load_libc()
 
 
-if platform.system() == 'Darwin' or 'BSD' in platform.system():
+if platform.system() in ('Darwin', 'QNX') or 'BSD' in platform.system():
     IFF_MULTICAST = 1 << 15
 else:
     IFF_MULTICAST = 1 << 12
