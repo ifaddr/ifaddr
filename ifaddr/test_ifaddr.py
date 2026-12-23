@@ -1,7 +1,10 @@
 # Copyright (C) 2015 Stefan C. Mueller
 
+import ctypes
 import ipaddress
+import sys
 import unittest
+from typing import Any
 
 import pytest
 
@@ -53,3 +56,26 @@ def test_ipv6_prefixlength() -> None:
         ipv6_prefixlength(ipaddress.IPv6Address('ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')) == 128
     )
     assert ipv6_prefixlength(ipaddress.IPv6Address('ffff:ffff:ffff:ffff::')) == 64
+
+
+if sys.platform == 'win32':
+    from ifaddr import _win32
+
+    @pytest.mark.parametrize(
+        'mac', ['00155d0a0b0c', '020300040506', '020304050600', '020304050607']
+    )
+    def test_win32_physical_address(monkeypatch: pytest.MonkeyPatch, mac: str) -> None:
+        expected = bytes.fromhex(mac)
+        adapter = _win32.IP_ADAPTER_ADDRESSES()
+        adapter.AdapterName = b'adapter'
+        adapter.PhysicalAddressLength = len(expected)
+        offset = _win32.IP_ADAPTER_ADDRESSES.PhysicalAddress.offset
+        ctypes.memmove(ctypes.addressof(adapter) + offset, expected, len(expected))
+
+        def fake(family: Any, flags: Any, reserved: Any, buffer: Any, size: Any) -> int:
+            ctypes.memmove(buffer, ctypes.byref(adapter), ctypes.sizeof(adapter))
+            return _win32.NO_ERROR
+
+        monkeypatch.setattr(_win32.iphlpapi, 'GetAdaptersAddresses', fake)
+        (result,) = _win32.get_win32_adapters()
+        assert result.physical_address == expected
